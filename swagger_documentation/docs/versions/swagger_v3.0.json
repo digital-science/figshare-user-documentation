@@ -17465,7 +17465,7 @@
             },
             "PersonListEntryCreate": {
                 "type": "object",
-                "description": "One entry of a person_list field (`authors`, `supervisors` and custom person lists) on create/update, in `fields.<field name>` or in the authors endpoints: a person (`type` 1) or an organization (`type` 2). Some keys belong to one type only (see each key); a key of the other type is rejected. Validation errors return 422 with the path of the offending value, e.g. `authors[1].affiliations[0].ror_id`.\n\n**With `user_id`** (a user from the author search, or an entry read back from GET): the user must exist. For people, `first_name`, `last_name`, `email` and `orcid_id` are compared with the user and only differences are stored as overrides on this item; for these keys a missing key keeps the stored override and `null` clears the value on this item. For organizations only `email` can be overridden (`name` and `ror_id` are ignored). `affiliations` and `contributors` belong to the entry, not to the user: they are stored as sent, so leaving them out removes them.\n\n**Without `user_id`** (a typed entry): `type` is required. People need `last_name`, organizations need `name`. The entry is matched exactly to an existing user on name + email + ORCID (people) or name + `ror_id` + email (organizations), all three non-empty; otherwise a new user without an account (ghost person or organization) is created.\n\nRules: the same user once per field; at most 10 affiliations per person; strings up to 255 characters (`contributors` up to 2000); the account's `max_authors` limit (default 100) applies to every person_list. Unknown keys are rejected, including `is_corresponding`, which is no longer supported; `has_account` and `is_active` (returned on GET) are ignored.",
+                "description": "One entry of a person_list field (`authors`, `supervisors` and custom person lists) on create/update, in `fields.<field name>` or in the authors endpoints: a person (`type` 1) or an organization (`type` 2). Some keys belong to one type only (see each key); a key of the other type is rejected. Validation errors return 422 with the path of the offending value, e.g. `authors[1].affiliations[0].ror_id`.\n\n**With `user_id`** (a user from the author search, or an entry read back from GET): the user must exist. For people, `first_name`, `last_name`, `email` and `orcid_id` are compared with the user and only differences are stored as overrides on this item; for these keys a missing key keeps the stored override and `null` clears the value on this item. For organizations only `email` can be overridden (`name` and `ror_id` are ignored). `affiliations` and `contributors` belong to the entry, not to the user: they are stored as sent, so leaving them out removes them.\n\n**Without `user_id`** (a typed entry): `type` defaults to a person when left out, so organizations must send it. People need `last_name`, organizations need `name`. The entry is matched exactly to an existing user on name + email + ORCID (people) or name + `ror_id` + email (organizations), all three non-empty; otherwise a new user without an account (ghost person or organization) is created.\n\nRules: the same user once per field; at most 10 affiliations per person; strings up to 255 characters (`contributors` up to 2000); the account's `max_authors` limit (default 100) applies to every person_list. Unknown keys are rejected, including `is_corresponding`, which is no longer supported; `has_account` and `is_active` (returned on GET) are ignored.",
                 "properties": {
                     "user_id": {
                         "type": "integer",
@@ -17473,9 +17473,16 @@
                         "example": 1000005
                     },
                     "type": {
-                        "type": "integer",
-                        "description": "1 = person, 2 = organization. Required without `user_id`.",
-                        "example": 1
+                        "oneOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "string"
+                            }
+                        ],
+                        "description": "`1` or `\"person\"` = person, `2` or `\"organization\"` (also `\"organisation\"`) = organization; names are case-insensitive. Without `user_id`, a left out `type` means a person; with `user_id` it is taken from the user. GET always returns the number. Any other number or string returns 422 with the path, e.g. `authors[1].type`.",
+                        "example": "person"
                     },
                     "first_name": {
                         "type": "string",
