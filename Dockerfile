@@ -1,16 +1,16 @@
+ARG registry=942286566325.dkr.ecr.eu-west-1.amazonaws.com
+
 # Stage 1: Build the static documentation assets
-FROM python:3.12-slim AS build
+FROM ${registry}/figshare/ubuntu24.04:3.12 AS build
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    openjdk-21-jre \
-    build-essential \
+# The base already has build-essential, make and python3.12-venv.
+RUN apt-retry update && apt-retry install --no-install-recommends -y \
+    openjdk-21-jre-headless \
     libxml2-dev \
-    libxslt-dev \
+    libxslt1-dev \
     zip \
-    make \
-    && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . .
@@ -31,6 +31,6 @@ RUN make install ENV=${ENV_PARAM}
 RUN make swagger_build API_URL=${API_URL} API_SCHEME=${API_SCHEME}
 
 # Stage 2: Serve the static site using Nginx
-FROM 942286566325.dkr.ecr.eu-west-1.amazonaws.com/figshare/ubuntu24.04:nginx AS deployment
+FROM ${registry}/figshare/ubuntu24.04:nginx AS deployment
 COPY --from=build /app/swagger_documentation /usr/share/nginx/html
 EXPOSE 80
